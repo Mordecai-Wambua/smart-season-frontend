@@ -1,0 +1,136 @@
+/* 1. Import Fonts MUST be at the very top */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+
+/* 2. Import Tailwind v4 */
+@import "tailwindcss";
+
+/* 3. Tell Tailwind v4 to create utility classes from these variables */
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
+  /* Core Gregori Colors */
+  --color-gregori-green: var(--gregori-green);
+  --color-gregori-accent: var(--gregori-accent);
+
+  /* Surface Colors for Cards */
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+
+  /* Typography */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
+}
+
+/* 4. Define the exact colors for the premium, organic theme */
+:root {
+  --background: #F4F4F0; /* The signature cream background */
+  --foreground: #2C3532; /* Softened black for high readability */
+  --muted: #8A9A92;      /* Muted green/gray for secondary text */
+  --border: #E5E7E2;     /* Subtle, warm border color */
+
+  --gregori-green: #0A221C; /* The deep forest green */
+  --gregori-accent: #8A9A92;
+
+  --surface: #FFFFFF;
+  --surface-hover: #FAFAFA;
+}
+
+/* 5. Base HTML resets */
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Force all headings to use Playfair Display and the deep green */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    color: var(--gregori-green);
+    font-weight: 400;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    @apply active:scale-95 transition-transform duration-75 cursor-pointer;
+  }
+
+  /* Custom Text Selection Color */
+  ::selection {
+    background-color: var(--gregori-green);
+    color: #F4F4F0;
+  }
+  ::-moz-selection {
+    background-color: var(--gregori-green);
+    color: #F4F4F0;
+  }
+
+  /* Firefox Scrollbar Support */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+  }
+}
+
+/* 6. Custom Components (Gregori UI System) */
+@layer components {
+  .gregori-input {
+    @apply w-full bg-transparent border-0 border-b border-gray-300 px-0 py-3 text-foreground focus:ring-0 focus:border-gregori-green transition-colors placeholder:text-gray-400 placeholder:font-light outline-none;
+  }
+
+  .gregori-label {
+    @apply block text-[10px] font-semibold tracking-[0.15em] uppercase text-gregori-green mb-1;
+  }
+
+  .gregori-btn {
+    @apply bg-gregori-green text-white text-[11px] font-semibold tracking-[0.15em] uppercase px-8 py-4 hover:opacity-90 transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gregori-green;
+  }
+
+  .gregori-btn-outline {
+    @apply border border-gregori-green text-gregori-green text-[11px] font-semibold tracking-[0.15em] uppercase px-8 py-4 hover:bg-gregori-green hover:text-white transition-all;
+  }
+
+  .gregori-subheading {
+    @apply flex items-center gap-3 text-[10px] font-semibold tracking-[0.15em] uppercase text-gregori-green;
+  }
+
+  .gregori-subheading::before {
+    content: "";
+    @apply w-6 h-px bg-gregori-green;
+  }
+
+  .gregori-card {
+    @apply bg-surface border border-border p-8 shadow-sm hover:shadow-md transition-shadow;
+  }
+}
+
+/* 7. Chrome/Edge/Safari Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--muted);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--gregori-green);
+}
