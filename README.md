@@ -21,7 +21,7 @@ A fast, responsive, and role-driven Next.js web application built to manage and 
 ### 1. Clone & Install
 Clone the repository and install dependencies:
 ```bash
-git clone <repository-url>
+git clone https://github.com/Mordecai-Wambua/smart-season-frontend
 cd smartseason-frontend
 npm install
 ```

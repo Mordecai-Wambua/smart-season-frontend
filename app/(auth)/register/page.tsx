@@ -73,7 +73,7 @@ export default function RegisterPage() {
           setError("Failed to create account. Please try again.");
         }
       } else {
-        setError("Network error. Is the Django server running?");
+        setError("Network error");
       }
     }
   };

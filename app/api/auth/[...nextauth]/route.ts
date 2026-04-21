@@ -64,8 +64,7 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       session.accessToken = token.accessToken;
-      // Also propagate the refresh token so the client interceptor can use it
-      session.refreshToken = token.refreshToken; 
+      session.refreshToken = token.refreshToken;
       if (session.user) {
         session.user.role = token.role;
         session.user.id = token.id;
