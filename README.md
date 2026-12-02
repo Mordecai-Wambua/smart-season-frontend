@@ -1,66 +1,96 @@
-# SmartSeason Field Monitoring System (Frontend Client)
+# SmartSeason — Field Monitoring System (Frontend Client)
 
-A fast, responsive, and role-driven Next.js web application built to manage and monitor agricultural fields. Designed as the client-facing half of the SmartSeason system, this app provides real-time data synchronization, dynamic role-based interfaces, and highly optimized server interactions.
+A role-driven **Next.js 16 (App Router)** web application written in **TypeScript** for monitoring agricultural fields, crop stages, and field-agent issue reports — powered by **TanStack Query v5**, **NextAuth.js**, and a typed Axios service layer.
 
-## Tech Stack
-* **Framework:** Next.js (App Router)
-* **Language:** TypeScript
-* **Styling:** Tailwind CSS v4
-* **State & Data Fetching:** TanStack React Query (v5) & Axios
-* **Authentication:** NextAuth.js (Custom Credentials Provider for JWTs)
-* **Icons:** Lucide React
+> **Companion Backend:** [`smart-season-backend`](https://github.com/Mordecai-Wambua/smart-season-backend) (Django 6, DRF, PostgreSQL, SimpleJWT)
 
 ---
 
-## Setup Instructions
+## System Architecture
+
+```mermaid
+flowchart LR
+    User["Admin / Field Agent"] --> Next["Next.js 16 App Router\n(standalone build)"]
+    Next --> NextAuth["NextAuth.js Credentials Provider\n/api/auth/[...nextauth]"]
+    NextAuth -->|POST /auth/jwt/create/ + /users/me/| Django["SmartSeason Django API"]
+    Next --> TQ["TanStack React Query v5\n(Cache · Pagination · Invalidation)"]
+    TQ --> Services["Typed API Services\nlib/api/services/{auth,dashboard,fields,updates}"]
+    Services -->|Axios + Bearer JWT| Django
+```
+
+---
+
+## Architecture & Tech Design Decisions
+
+1. **Server-Mediated JWT Sessions via NextAuth.js**
+   - `app/api/auth/[...nextauth]/route.ts` uses a custom `CredentialsProvider` that exchanges credentials with Django's `/api/auth/jwt/create/`, fetches the user's `role` (`ADMIN` | `FIELD_AGENT`) from `/api/auth/users/me/`, and stores the JWT pair + role inside NextAuth's encrypted session token (`types/next-auth.d.ts` extends the session types safely).
+   - Supports client-triggered session token updates (`trigger === "update"`) without forcing re-login.
+
+2. **TanStack React Query v5 for Server State**
+   - Replaces manual `useEffect` fetching and heavy global state stores with declarative caching, automatic background revalidation, and targeted `queryClient.invalidateQueries()` after field/update mutations.
+   - Uses `keepPreviousData` during directory pagination and debounced search input to avoid UI flicker and redundant backend requests.
+
+3. **Clean Typed API Service Layer**
+   - All backend calls are isolated behind `lib/api/client.ts` (centralized Axios instance + `setAuthToken` helper) and domain-scoped service modules (`auth.ts`, `dashboard.ts`, `fields.ts`, `updates.ts`) with shared TypeScript interfaces (`lib/api/types.ts`), keeping UI components decoupled from HTTP details.
+
+4. **Standalone Production Output**
+   - Configured with `output: "standalone"` in `next.config.ts` for lean containerized deployments alongside the Django backend.
+
+---
+
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router), React 19, TypeScript 5
+- **Styling & Icons:** Tailwind CSS v4, Lucide React
+- **Data Fetching:** TanStack React Query v5, Axios
+- **Authentication:** NextAuth.js v4 (custom JWT Credentials provider)
+
+---
+
+## Project Structure
+
+```text
+smart-season-frontend/
+├── app/
+│   ├── (auth)/               # Login & Registration route group
+│   ├── api/auth/[...nextauth]/route.ts
+│   ├── dashboard/            # Overview dashboard, fields directory, detail & creation pages
+│   └── providers.tsx         # QueryClient & Session providers
+├── components/
+│   └── StatusBadge.tsx
+├── lib/api/
+│   ├── client.ts             # Axios instance + Bearer token helper
+│   ├── types.ts              # Shared TypeScript API contracts
+│   └── services/             # auth.ts, dashboard.ts, fields.ts, updates.ts
+├── types/next-auth.d.ts      # Typed NextAuth JWT/Session augmentation
+├── next.config.ts            # output: "standalone"
+└── package.json
+```
+
+---
+
+## Local Setup
 
 ### Prerequisites
-* Node.js (v18+ recommended)
-* The [SmartSeason Backend API] running locally (or pointing to a deployed backend)
+- Node.js 20+
+- Running instance of [`smart-season-backend`](https://github.com/Mordecai-Wambua/smart-season-backend)
 
 ### 1. Clone & Install
-Clone the repository and install dependencies:
 ```bash
-git clone https://github.com/Mordecai-Wambua/smart-season-frontend
-cd smartseason-frontend
+git clone https://github.com/Mordecai-Wambua/smart-season-frontend.git
+cd smart-season-frontend
 npm install
 ```
 
-### 2. Environment Variables
-Create a .env.local file in the root directory and add the following configuration:
-
-```Code snippet
-# The URL of your Django backend API
+### 2. Configure `.env.local`
+```env
 NEXT_PUBLIC_API_URL=http://localhost:8000/api
-
-# NextAuth Configuration
 NEXTAUTH_URL=http://localhost:3000
-# Generate a random string for this (e.g., using `openssl rand -base64 32`)
-NEXTAUTH_SECRET=your_super_secret_jwt_encryption_key
+NEXTAUTH_SECRET=your-super-secret-nextauth-key
 ```
 
-### 3. Run the Application
-Start the development server:
-
-```Bash
+### 3. Run Development Server
+```bash
 npm run dev
-Open http://localhost:3000 in your browser to view the application.
 ```
-
-### Design Decisions
-1. **TanStack Query for Server State:**
-Instead of relying on heavy global state managers (like Redux) or excessive useEffect hooks, the app uses `React Query`. This provides automatic caching, background refetching, and allows for instant UI updates via `queryClient.invalidateQueries()` the moment a field is created or updated.
-
-2. **Debounced API Searching:** To prevent hammering the backend API with requests on every keystroke, the Master Directory implements a custom useDebounce hook. The UI updates instantly for a snappy user experience, but the actual network request is deferred until the user stops typing for 500ms.
-
-3. **Seamless Pagination:** When navigating through pages in the Master Directory, the UI utilizes React Query's `keepPreviousData`. This ensures the table/list doesn't flash empty or show a loading spinner during the network request, maintaining visual continuity for the user.
-   
-4. **Strict Role-Based Access Control (RBAC):** The Next.js layout intelligently consumes the user's role from the NextAuth session. Navigation links (like the Master Directory and Settings), creation forms, and agent-assignment dropdowns are completely stripped from the DOM if the user is not an ADMIN, ensuring a clean, focused UI for Field Agents.
-
-
-### Assumptions Made
-- API Handles the Heavy Lifting: The frontend assumes the backend is responsible for complex data manipulation (e.g., computing the "At Risk" status or paginating thousands of fields). The frontend acts purely as a presentation and mutation layer.
-
-- Graceful Degradation on Dates: Since Admins can register fields before planting them, the frontend assumes planting_date can be null and defensively renders fallback text ("Not planted yet") rather than crashing the JavaScript Date parser.
-s
-- Decoupled Auth Lifecycle: NextAuth is strictly handling the Next.js session cookie, but relies entirely on the Django backend to validate the initial credentials and issue the JWT pair.
+Open `http://localhost:3000` in your browser.
